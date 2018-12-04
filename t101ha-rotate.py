@@ -1,5 +1,6 @@
 #!/usr/bin/python3
 
+import os
 import re
 import signal
 import subprocess
@@ -21,6 +22,8 @@ MATRIX_INVERTED = '-1 0 1 0 -1 1 0 0 1'
 XINPUT_CMD = ['/usr/bin/xinput', 'set-prop', None, 'Coordinate Transformation Matrix', None, None, None, None, None, None, None, None, None]
 MATRIX_START_INDEX = 4
 TOUCH_SCREEN = 'SIS0457:00 0457:11ED'
+ENV_DISPLAY = ':0.0'
+ENV_XAUTHORITY = '%s/.Xauthority' % os.environ['HOME']
 
 p = None
 
@@ -37,6 +40,9 @@ def rotate(ori):
     elif ori == ORI_BOTTOM_UP:
         r = 'inverted'
         m = MATRIX_INVERTED
+    else:
+        print(ori)
+        return
     subprocess.run((XRANDR_CMD % (DISP_NAME, r)).split())
     XINPUT_CMD[2] = TOUCH_SCREEN
     matrix = m.split()
@@ -53,6 +59,8 @@ def main():
     global p
     signal.signal(signal.SIGINT, terminate)
     signal.signal(signal.SIGTERM, terminate)
+    os.environ['DISPLAY'] = ENV_DISPLAY
+    os.environ['XAUTHORITY'] = ENV_XAUTHORITY
     orientation0re = re.compile(ORIENTATION0_PATTERN)
     orientation1re = re.compile(ORIENTATION1_PATTERN)
     p = subprocess.Popen([MONITOR_SENSOR], stdout = subprocess.PIPE)

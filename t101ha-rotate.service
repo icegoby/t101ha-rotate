@@ -1,0 +1,9 @@
+[Unit]
+Description=ASUS T101HA Monitor Rotation Service
+
+[Service]
+Type=simple
+ExecStart=/usr/bin/t101ha-rotate.py
+
+[Install]
+WantedBy=default.target
