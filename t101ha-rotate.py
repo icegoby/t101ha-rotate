@@ -7,6 +7,8 @@ import subprocess
 #from time import sleep
 
 DISP_NAME = 'DSI-1'
+TOUCH_SCREEN = 'SIS0457:00 0457:11ED'
+
 MONITOR_SENSOR = '/usr/bin/monitor-sensor'
 ORIENTATION0_PATTERN = '=== Has accelerometer \(orientation: (.+)\)'
 ORIENTATION1_PATTERN = '\s+Accelerometer orientation changed: (.+)\s*$'
@@ -21,7 +23,6 @@ MATRIX_LEFT = '0 -1 1 1 0 0 0 0 1'
 MATRIX_INVERTED = '-1 0 1 0 -1 1 0 0 1'
 XINPUT_CMD = ['/usr/bin/xinput', 'set-prop', None, 'Coordinate Transformation Matrix', None, None, None, None, None, None, None, None, None]
 MATRIX_START_INDEX = 4
-TOUCH_SCREEN = 'SIS0457:00 0457:11ED'
 ENV_DISPLAY = ':0.0'
 ENV_XAUTHORITY = '%s/.Xauthority' % os.environ['HOME']
 
@@ -52,6 +53,7 @@ def rotate(ori):
     subprocess.run(XINPUT_CMD)
 
 def terminate(sig, arg):
+    global p
     if p is not None:
         p.terminate()
 
