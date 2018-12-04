@@ -1,7 +1,9 @@
 #!/usr/bin/python3
 
 import re
+import signal
 import subprocess
+#from time import sleep
 
 DISP_NAME = 'DSI-1'
 MONITOR_SENSOR = '/usr/bin/monitor-sensor'
@@ -12,25 +14,50 @@ ORI_RIGHT_UP = 'right-up'
 ORI_LEFT_UP = 'left-up'
 ORI_BOTTOM_UP = 'bottom-up'
 XRANDR_CMD = '/usr/bin/xrandr --output %s --rotate %s'
+MATRIX_NORMAL = '1 0 0 0 1 0 0 0 1'
+MATRIX_RIGHT = '0 1 0 -1 0 1 0 0 1'
+MATRIX_LEFT = '0 -1 1 1 0 0 0 0 1'
+MATRIX_INVERTED = '-1 0 1 0 -1 1 0 0 1'
+XINPUT_CMD = ['/usr/bin/xinput', 'set-prop', None, 'Coordinate Transformation Matrix', None, None, None, None, None, None, None, None, None]
+MATRIX_START_INDEX = 4
+TOUCH_SCREEN = 'SIS0457:00 0457:11ED'
+
+p = None
 
 def rotate(ori):
     if ori == ORI_NORMAL:
         r = 'normal'
+        m = MATRIX_NORMAL
     elif ori == ORI_RIGHT_UP:
         r = 'right'
+        m = MATRIX_RIGHT
     elif ori == ORI_LEFT_UP:
         r = 'left'
+        m = MATRIX_LEFT
     elif ori == ORI_BOTTOM_UP:
         r = 'inverted'
+        m = MATRIX_INVERTED
     subprocess.run((XRANDR_CMD % (DISP_NAME, r)).split())
+    XINPUT_CMD[2] = TOUCH_SCREEN
+    matrix = m.split()
+    for i in range(len(matrix)):
+        XINPUT_CMD[MATRIX_START_INDEX + i] = matrix[i]
+    print(XINPUT_CMD)
+    subprocess.run(XINPUT_CMD)
+
+def terminate(sig, arg):
+    if p is not None:
+        p.terminate()
 
 def main():
+    global p
+    signal.signal(signal.SIGINT, terminate)
+    signal.signal(signal.SIGTERM, terminate)
     orientation0re = re.compile(ORIENTATION0_PATTERN)
     orientation1re = re.compile(ORIENTATION1_PATTERN)
     p = subprocess.Popen([MONITOR_SENSOR], stdout = subprocess.PIPE)
     for line in iter(p.stdout.readline, b''):
         l = line.rstrip().decode('utf8')
-        print(l)
         m = re.match(orientation0re, l)
         if m is not None:
             rotate(m.group(1))
